@@ -337,7 +337,10 @@ Presentation only: where items sit on the schematic canvas.
   drawn on) plus `alsoOn` keys for further sheets (their `x`/`y` are unused). It stays one
   wire. It is drawn in full on each of those sheets that shows both its ends; without any,
   on the first sheet (in order) showing both; else as a lead to an off-sheet tag at each
-  end. Dropped on load when the wire or its `sheet` is gone.
+  end. Dropped on load when the wire or its `sheet` is gone. On any other sheet that shows
+  one of its end items (an item shared with `alsoOn`), the app draws a short lead from that
+  end to the off-sheet mark, so every wire on a shared part can be seen (View > Show Other
+  Sheets' Wires; a display choice, not stored in the file).
 - A dragged wire route (key = wire id) is kept per sheet the same way: `x` on its `sheet`,
   `alsoOn` for the others.
 - `sheets`, `sheet`, `alsoOn` and `#sheet` keys were added without a `schemaVersion` change: older files load as one

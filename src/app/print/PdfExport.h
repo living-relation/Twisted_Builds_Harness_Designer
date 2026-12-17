@@ -15,6 +15,7 @@ struct PdfExportOptions
 {
     QPageSize pageSize{QPageSize::Letter}; // printed in landscape
     bool showBundleDiameters = true;
+    bool showOtherSheetWires = true; // wires of other sheets on shared parts, as off-sheet leads
 };
 
 // Writes the package for `model`'s harness to `path`. Returns the number of sheets written,

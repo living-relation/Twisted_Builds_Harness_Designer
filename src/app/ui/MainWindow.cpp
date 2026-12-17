@@ -544,6 +544,16 @@ void MainWindow::createMenus()
         QSettings().setValue(QStringLiteral("view/bundleDiameters"), on);
         m_layout->view()->layoutScene()->setShowBundleDiameters(on);
     });
+    QAction *otherSheets = m_viewMenu->addAction(tr("Show &Other Sheets' Wires"));
+    otherSheets->setCheckable(true);
+    otherSheets->setToolTip(tr("On a part shared by several schematic sheets, show the wires drawn on the other sheets "
+                               "as short leads ending in the off-sheet mark"));
+    otherSheets->setChecked(QSettings().value(QStringLiteral("view/otherSheetWires"), true).toBool());
+    m_schematic->schematicScene()->setShowOtherSheetWires(otherSheets->isChecked());
+    connect(otherSheets, &QAction::toggled, this, [this](bool on) {
+        QSettings().setValue(QStringLiteral("view/otherSheetWires"), on);
+        m_schematic->schematicScene()->setShowOtherSheetWires(on);
+    });
     QAction *factory = m_viewMenu->addAction(tr("Show F&actory Harness"));
     factory->setCheckable(true);
     factory->setToolTip(tr("Draw the existing (factory) harness faded in the layout; off shows only the add-on"));
@@ -803,6 +813,7 @@ void MainWindow::exportPdf()
     PdfExportOptions options;
     options.pageSize = QPageSize(size);
     options.showBundleDiameters = settings.value(QStringLiteral("view/bundleDiameters"), true).toBool();
+    options.showOtherSheetWires = settings.value(QStringLiteral("view/otherSheetWires"), true).toBool();
     QString error;
     const int sheets = exportBuildPackage(*m_document->model(), path, options, &error);
     if (sheets == 0) {

@@ -1346,6 +1346,7 @@ private slots:
     void sharedItemsKeepWiresOnTheirSheets()
     {
         Fixture f;
+        f.scene()->setShowOtherSheetWires(false); // only the wires drawn on each sheet
         Harness h = placedSample();
         h.schematic.sheets.push_back(SchematicSheet{u"coils"_s, u"Coils"_s, {}});
         // ecu and sp on both sheets; lamp only on coils.
@@ -1407,11 +1408,56 @@ private slots:
         QCOMPARE(f.model()->harness().schematic.sheetsOf(u"sensor"_s).size(), size_t(2));
     }
 
+    // The ECU and S1 shared onto a Coils sheet: there, every wire on them that is drawn on
+    // sheet 1 shows as a lead to the off-sheet mark naming sheet 1, and each shared item
+    // names the other sheet it is on. The view option turns the leads off.
+    void sharedItemShowsOtherSheetsWires()
+    {
+        Fixture f;
+        Harness h = placedSample();
+        h.schematic.sheets = {SchematicSheet{kDefaultSheetId, u"Engine"_s, {}}, SchematicSheet{u"coils"_s, u"Coils"_s, {}}};
+        h.schematic.placements[u"ecu"_s].alsoOn[u"coils"_s] = QPointF(0, 0);
+        h.schematic.placements[u"sp"_s].alsoOn[u"coils"_s] = QPointF(400, 200);
+        f.reset(h);
+        SchematicScene *scene = f.scene();
+        QVERIFY(scene->showOtherSheetWires());
+        scene->setCurrentSheet(u"coils"_s);
+        // w2 (ECU pin 2 - S1) is drawn on Engine; both its ends are shared onto Coils.
+        const WireItem *w2 = scene->wireItem(u"w2"_s);
+        QVERIFY(w2->isVisible() && w2->isOffSheet());
+        // A lead off each end; the mark sits past the lead: anchor + direction * (48 + 5)
+        // (a splice's dot has no side: its lead runs right).
+        const qreal past = WireItem::kOffSheetLead + WireItem::kMarkRadius; // 53
+        const Anchor a = w2->anchorA();
+        QVERIFY(a.direction != 0);
+        QVERIFY(w2->tagContains(a.point + QPointF(a.direction * past, 0)));
+        QVERIFY(!w2->tagContains(a.point - QPointF(a.direction * 40, 0)));
+        QCOMPARE(w2->anchorB().direction, 0);
+        QVERIFY(w2->tagContains(w2->anchorB().point + QPointF(past, 0)));
+        // w1 (ECU - sensor): the sensor is not on Coils, so one lead off the ECU.
+        const WireItem *w1 = scene->wireItem(u"w1"_s);
+        QVERIFY(w1->isVisible() && w1->isOffSheet());
+        QCOMPARE(w1->anchorB().direction, 0);
+        QCOMPARE(scene->connectorItem(u"ecu"_s)->sharedWith(), u"Shared with: Engine"_s);
+        QCOMPARE(scene->placedItem(u"sp"_s)->sharedWith(), u"Shared with: Engine"_s);
+        QVERIFY(scene->connectorItem(u"sensor"_s)->sharedWith().isEmpty());
+        scene->setCurrentSheet(kDefaultSheetId);
+        QVERIFY(!w2->isOffSheet()); // drawn in full on Engine
+        QCOMPARE(scene->connectorItem(u"ecu"_s)->sharedWith(), u"Shared with: Coils"_s);
+        QVERIFY(scene->connectorItem(u"sensor"_s)->sharedWith().isEmpty());
+
+        scene->setCurrentSheet(u"coils"_s);
+        scene->setShowOtherSheetWires(false);
+        QVERIFY(!w2->isVisible());
+        QVERIFY(!w1->isVisible());
+    }
+
     // Copy the ECU, S1 and the wire between them, paste onto an Ignition sheet: the same
     // three show there, the wire is still one wire, and Delete on Ignition only hides it there.
     void copiedWireShowsOnAnotherSheet()
     {
         Fixture f;
+        f.scene()->setShowOtherSheetWires(false); // only the wires drawn on each sheet
         f.reset(placedSample());
         QString ignition;
         f.document.undoStack()->push(addSheet(f.model(), &ignition).release());

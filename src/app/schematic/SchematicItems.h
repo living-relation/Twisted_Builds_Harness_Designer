@@ -39,11 +39,17 @@ public:
 
     const QString &placementKey() const { return m_key; }
 
+    // A caption naming the other sheets an item shared across sheets is on ("Shared with:
+    // Dash, Engine"), above a connector or below a splice or free end. Empty removes it.
+    void setSharedWith(const QString &text);
+    QString sharedWith() const;
+
 protected:
     QVariant itemChange(GraphicsItemChange change, const QVariant &value) override;
 
 private:
     QString m_key;
+    QGraphicsSimpleTextItem *m_sharedCaption = nullptr; // child item, owned by this item
 };
 
 // A connector box. Pin rows are painted directly (no child item per pin) and only the
@@ -221,12 +227,27 @@ public:
     // Radius of the grab handles drawn on a selected wire's ends (scene units).
     static constexpr qreal kEndHandleRadius = 4.5;
 
-    // Off-sheet: the other end is on another sheet. The wire is drawn as a lead out of `a`
-    // to a tag reading `tag` (e.g. "J3 : 2 (Dash)"); setRoute() turns it back to normal.
-    void setOffSheet(const Anchor &a, const QString &tag);
-    bool isOffSheet() const { return !m_tag.isEmpty(); }
-    // Scene rect of the off-sheet tag (null when not off-sheet).
-    QRectF tagRect() const { return m_tagRect; }
+    // Off-sheet: the wire goes on on another sheet. It is drawn as a short lead out of each
+    // end shown here, ending in the off-sheet mark (a grey dot ringed in blue under a blue
+    // arc) and a label reading `tag` (e.g. "J3 : 2 (Dash)"); setRoute() turns it back to
+    // normal. One end: the other end is on another sheet. Two ends: both end items are
+    // shared onto this sheet, the wire itself is drawn on another one.
+    struct OffSheetEnd
+    {
+        Anchor anchor;
+        QString tag;
+    };
+    void setOffSheet(const Anchor &a, const QString &tag) { setOffSheet(std::vector<OffSheetEnd>{{a, tag}}); }
+    void setOffSheet(const std::vector<OffSheetEnd> &ends);
+    bool isOffSheet() const { return !m_tags.empty(); }
+    // Scene rect of the first off-sheet mark and label (null when not off-sheet).
+    QRectF tagRect() const { return m_tags.empty() ? QRectF() : m_tags.front().rect; }
+    // True if `scenePos` is on one of the off-sheet marks or labels.
+    bool tagContains(const QPointF &scenePos) const;
+    // Off-sheet mark geometry (scene units).
+    static constexpr qreal kOffSheetLead = 48;  // lead from the anchor to the mark
+    static constexpr qreal kMarkRadius = 5;     // the grey dot
+    static constexpr qreal kMarkArcRadius = 9;  // the blue arc above it
     // Where the wire meets its end items as drawn (end B is empty when off-sheet).
     const Anchor &anchorA() const { return m_a; }
     const Anchor &anchorB() const { return m_b; }
@@ -259,8 +280,14 @@ private:
     std::optional<qreal> m_runX;
     QPainterPath m_path;
     QPainterPath m_shape;
-    QString m_tag;
-    QRectF m_tagRect;
+    struct Tag
+    {
+        QString text;
+        QPointF mark;  // centre of the dot
+        int direction; // the lead runs this way out of its anchor (+1 right, -1 left)
+        QRectF rect;   // mark and label
+    };
+    std::vector<Tag> m_tags;
     bool m_shield = false;
     qreal m_leadsOnly = 0;
     QPainterPath leadsClip() const;

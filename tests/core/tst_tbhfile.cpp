@@ -921,6 +921,57 @@ private slots:
         QVERIFY2(error.contains(u"sheet"_s), qPrintable(error));
     }
 
+    // The layout underlay: picture bytes in their own entry (named by format), placement in
+    // layout.json; removing it removes the entry; a missing picture is an error.
+    void underlayRoundTrips()
+    {
+        const QString file = path(u"underlay.tbh"_s);
+        Harness h = sampleHarness();
+        LayoutUnderlay u;
+        u.image = QByteArrayLiteral("\x89PNG\r\n\x1a\nnot a real picture"); // the file stores bytes as given
+        u.position = QPointF(-120.5, 40);
+        u.width = 2200;
+        u.opacity = 0.4;
+        h.underlay = u;
+        QVERIFY(io::writeTbhFile(file, h, nullptr));
+        io::ZipEntries entries = readRaw(file);
+        QCOMPARE(entries.at(QString(io::kUnderlayPngEntry)), u.image);
+        const QJsonObject stored =
+            QJsonDocument::fromJson(entries.at(u"layout.json"_s)).object().value(u"underlay"_s).toObject();
+        QCOMPARE(stored.value(u"image"_s).toString(), QString(io::kUnderlayPngEntry));
+        QCOMPARE(stored.value(u"width"_s).toDouble(), 2200.0);
+        auto loaded = io::readTbhFile(file, nullptr);
+        QVERIFY(loaded);
+        QVERIFY(loaded->underlay == h.underlay);
+        QVERIFY(!loaded->otherEntries.contains(QString(io::kUnderlayPngEntry)));
+        QVERIFY(*loaded == h);
+
+        // JPEG bytes go in the .jpg entry.
+        h.underlay->image = QByteArrayLiteral("\xFF\xD8\xFF\xE0 jpeg");
+        QVERIFY(io::writeTbhFile(file, h, nullptr));
+        entries = readRaw(file);
+        QVERIFY(entries.contains(QString(io::kUnderlayJpegEntry)));
+        QVERIFY(!entries.contains(QString(io::kUnderlayPngEntry)));
+
+        // Removed: neither entry, no key.
+        h.underlay.reset();
+        QVERIFY(io::writeTbhFile(file, h, nullptr));
+        entries = readRaw(file);
+        QVERIFY(!entries.contains(QString(io::kUnderlayJpegEntry)));
+        QVERIFY(!QJsonDocument::fromJson(entries.at(u"layout.json"_s)).object().contains(u"underlay"_s));
+        QVERIFY(!io::readTbhFile(file, nullptr)->underlay);
+    }
+
+    void underlayWithoutPictureIsRejected()
+    {
+        const QString error = readErrorAfter([](io::ZipEntries &entries) {
+            QJsonObject layout = QJsonDocument::fromJson(entries.at(u"layout.json"_s)).object();
+            layout[u"underlay"] = QJsonObject{{u"image"_s, QString(io::kUnderlayPngEntry)}, {u"width"_s, 100}};
+            entries[u"layout.json"_s] = toBytes(layout);
+        });
+        QVERIFY2(error.contains(u"underlay"_s), qPrintable(error));
+    }
+
     void saveOverwritesExistingFile()
     {
         const QString file = path(u"overwrite.tbh"_s);

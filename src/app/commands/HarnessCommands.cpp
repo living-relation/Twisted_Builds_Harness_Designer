@@ -64,4 +64,23 @@ void SetSheetsCommand::undo()
     m_model->setSheets(m_old);
 }
 
+SetUnderlayCommand::SetUnderlayCommand(HarnessModel *model, std::optional<LayoutUnderlay> newUnderlay,
+                                       const QString &text, QUndoCommand *parent)
+    : QUndoCommand(text, parent)
+    , m_model(model)
+    , m_old(model->harness().underlay)
+    , m_new(std::move(newUnderlay))
+{
+}
+
+void SetUnderlayCommand::redo()
+{
+    m_model->setUnderlay(m_new);
+}
+
+void SetUnderlayCommand::undo()
+{
+    m_model->setUnderlay(m_old);
+}
+
 } // namespace tbh::app

@@ -7,6 +7,7 @@
 #include "ui/NoteItem.h"
 #include "model/HarnessModel.h"
 
+#include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QHash>
 
@@ -54,11 +55,15 @@ public:
     // event loop pass. Used before rendering a scene that is not shown (PDF export).
     void refreshCaptions();
 
+    // The picture drawn faded under the layout (Harness::underlay), or null.
+    QGraphicsPixmapItem *underlayItem() const { return m_underlay; }
+
 protected:
     void drawBackground(QPainter *painter, const QRectF &rect) override;
 
 private:
     void rebuild();
+    void updateUnderlay();
     void onAdded(EntityKind kind, const QString &id);
     void onChanged(EntityKind kind, const QString &id);
     void onRemoved(EntityKind kind, const QString &id);
@@ -86,6 +91,7 @@ private:
     calc::FactoryParts m_factory;
     std::optional<calc::HighlightSet> m_highlight;
     void applyHighlight();
+    QGraphicsPixmapItem *m_underlay = nullptr; // owned by the scene
     QHash<QString, LayoutNodeItem *> m_nodes;
     QHash<QString, LayoutSegmentItem *> m_segments;
     QHash<QString, NoteItem *> m_notes;

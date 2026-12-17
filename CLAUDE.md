@@ -99,7 +99,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   mark (grey dot, blue ring, blue arc above; it replaced the arrow flag), labeled with the far end and
   its sheet; View > Show Other Sheets' Wires turns them off (`SchematicScene::setShowOtherSheetWires`,
   QSettings `view/otherSheetWires`, PDF option too). Shared items carry a "Shared with: <sheets>"
-  caption (`PlacedItem::setSharedWith`).
+  caption (`PlacedItem::setSharedWith`). Layout underlay picture (same branch): Place > Layout
+  Underlay... (`UnderlayDialog`, `SetUnderlayCommand`), `Harness::underlay`, drawn by
+  `LayoutScene::updateUnderlay` as a faded pixmap under everything; stored as `layout.json`
+  "underlay" + entry `layout-underlay.png|.jpg` (no schema bump).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

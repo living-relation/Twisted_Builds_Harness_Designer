@@ -21,6 +21,8 @@
 #include "ui/Format.h"
 #include "ui/ProblemsPanel.h"
 #include "ui/PreferencesDialog.h"
+#include "ui/UnderlayDialog.h"
+#include "commands/HarnessCommands.h"
 #include "print/PdfExport.h"
 #include "ui/properties/ConnectorPanel.h"
 #include "ui/properties/CablePanel.h"
@@ -490,6 +492,9 @@ void MainWindow::createMenus()
     QAction *addNote = toolAction(layout, nullptr, tr("Add Note"), QKeySequence(Qt::Key_N),
                                   tr("Add a text note to the layout (N)"), [layout] { layout->addNote(); });
     place->addActions({addBranch, addNote, layoutSelect, segmentTool});
+    QAction *underlay = place->addAction(tr("Layout &Underlay..."));
+    underlay->setToolTip(tr("Put a picture, such as a top view of the vehicle body, faded under the layout"));
+    connect(underlay, &QAction::triggered, this, &MainWindow::editUnderlay);
 
     QMenu *arrange = menuBar()->addMenu(tr("&Arrange"));
     const std::pair<QString, Qt::Alignment> alignments[] = {
@@ -925,6 +930,25 @@ void MainWindow::showAbout()
            "this computer.</p>"
            "<p>Licensed under the GNU General Public License v3 or later.</p>")
             .arg(QApplication::applicationDisplayName(), QApplication::applicationVersion()));
+}
+
+void MainWindow::editUnderlay()
+{
+    LayoutScene *scene = m_layout->view()->layoutScene();
+    QRectF bounds; // the layout as drawn, without the current underlay
+    for (const QGraphicsItem *item : scene->items()) {
+        if (item->isVisible() && item != scene->underlayItem() && !item->parentItem())
+            bounds |= item->sceneBoundingRect();
+    }
+    HarnessModel *model = m_document->model();
+    UnderlayDialog dialog(model->harness().underlay, bounds, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const std::optional<LayoutUnderlay> chosen = dialog.underlay();
+    if (chosen == model->harness().underlay)
+        return;
+    m_document->undoStack()->push(new SetUnderlayCommand(
+        model, chosen, chosen ? tr("Set layout underlay") : tr("Remove layout underlay")));
 }
 
 } // namespace tbh::app

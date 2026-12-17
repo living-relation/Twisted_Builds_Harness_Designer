@@ -76,6 +76,14 @@ void HarnessModel::setInfo(const HarnessInfo &info)
     emit infoChanged();
 }
 
+void HarnessModel::setUnderlay(const std::optional<LayoutUnderlay> &underlay)
+{
+    if (m_harness.underlay == underlay)
+        return;
+    m_harness.underlay = underlay;
+    emit underlayChanged();
+}
+
 void HarnessModel::setSettings(const Settings &settings)
 {
     if (m_harness.settings == settings)

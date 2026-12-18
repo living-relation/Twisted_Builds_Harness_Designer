@@ -56,6 +56,8 @@ public:
 
     void setInfo(const HarnessInfo &info);
     void setSettings(const Settings &settings);
+    // The picture under the layout; empty removes it.
+    void setUnderlay(const std::optional<LayoutUnderlay> &underlay);
 
     // T is Connector, Wire, Splice, FreeEnd, LayoutNode, LayoutSegment, Note, BomExtra,
     // LayoutAccessory or Cable.
@@ -90,6 +92,7 @@ signals:
     void harnessReset();
     void infoChanged();
     void settingsChanged();
+    void underlayChanged();
     void libraryChanged();
     void entityAdded(tbh::EntityKind kind, const QString &id);
     void entityChanged(tbh::EntityKind kind, const QString &id);

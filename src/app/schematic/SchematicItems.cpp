@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QFontMetricsF>
+#include <QGraphicsSimpleTextItem>
 #include <QCoreApplication>
 #include <QPainter>
 #include <QPainterPathStroker>
@@ -115,6 +116,33 @@ QVariant PlacedItem::itemChange(GraphicsItemChange change, const QVariant &value
     if (change == ItemPositionHasChanged && schematic)
         schematic->itemMoved(this);
     return QGraphicsItem::itemChange(change, value);
+}
+
+void PlacedItem::setSharedWith(const QString &text)
+{
+    if (text.isEmpty()) {
+        delete m_sharedCaption; // child item: removing it from the scene is safe here
+        m_sharedCaption = nullptr;
+        return;
+    }
+    if (!m_sharedCaption) {
+        m_sharedCaption = new QGraphicsSimpleTextItem(this);
+        m_sharedCaption->setAcceptedMouseButtons(Qt::NoButton);
+        QFont font;
+        font.setPixelSize(11);
+        font.setItalic(true);
+        m_sharedCaption->setFont(font);
+        m_sharedCaption->setBrush(QColor(0x1f, 0x5f, 0xbf));
+    }
+    m_sharedCaption->setText(text);
+    const QRectF bounds = boundingRect();
+    const qreal height = m_sharedCaption->boundingRect().height();
+    m_sharedCaption->setPos(bounds.left(), type() == ConnectorItemType ? bounds.top() - height - 2 : bounds.bottom() + 2);
+}
+
+QString PlacedItem::sharedWith() const
+{
+    return m_sharedCaption ? m_sharedCaption->text() : QString();
 }
 
 // ---- ConnectorItem ------------------------------------------------------------
@@ -773,18 +801,13 @@ void WireItem::setRoute(const Anchor &a, const Anchor &b, std::optional<qreal> r
     m_a = a;
     m_b = b;
     m_runX = runX;
-    m_tag.clear();
-    m_tagRect = {};
+    m_tags.clear();
     prepareGeometryChange();
     m_path = routePath(a, b, runX);
     updateShape();
 }
 
 namespace {
-
-constexpr qreal kOffSheetLead = 48; // lead from the anchor to the tag
-constexpr qreal kTagHeight = 18;
-constexpr qreal kTagPoint = 8;      // depth of the arrow point at the tag's far end
 
 // Pixel size, like the other items' text: scene units, whatever the paint device.
 QFont tagFont()
@@ -794,23 +817,40 @@ QFont tagFont()
     return font;
 }
 
+// The off-sheet mark: a grey dot ringed in blue, under a blue arc.
+const QColor kMarkFill(0x9e, 0x9e, 0x9e);
+const QColor kMarkBlue(0x1f, 0x5f, 0xbf);
+
 } // namespace
 
-void WireItem::setOffSheet(const Anchor &a, const QString &tag)
+void WireItem::setOffSheet(const std::vector<OffSheetEnd> &ends)
 {
-    m_a = a;
-    m_b = {};
-    m_runX.reset();
-    m_tag = tag;
-    const int direction = a.direction == 0 ? 1 : a.direction;
-    const QPointF leadEnd = a.point + QPointF(direction * kOffSheetLead, 0);
-    const qreal width = QFontMetricsF(tagFont()).horizontalAdvance(tag) + 12 + kTagPoint;
-    m_tagRect = direction > 0 ? QRectF(leadEnd.x(), leadEnd.y() - kTagHeight / 2, width, kTagHeight)
-                              : QRectF(leadEnd.x() - width, leadEnd.y() - kTagHeight / 2, width, kTagHeight);
     prepareGeometryChange();
-    m_path = QPainterPath(a.point);
-    m_path.lineTo(leadEnd);
+    m_a = ends.empty() ? Anchor{} : ends.front().anchor;
+    m_b = ends.size() > 1 ? ends[1].anchor : Anchor{};
+    m_runX.reset();
+    m_tags.clear();
+    m_path = QPainterPath();
+    const QFontMetricsF metrics(tagFont());
+    for (const OffSheetEnd &end : ends) {
+        const int direction = end.anchor.direction == 0 ? 1 : end.anchor.direction;
+        const QPointF leadEnd = end.anchor.point + QPointF(direction * kOffSheetLead, 0);
+        const QPointF mark = leadEnd + QPointF(direction * kMarkRadius, 0);
+        const qreal textWidth = metrics.horizontalAdvance(end.tag);
+        const qreal textLeft = direction > 0 ? mark.x() + kMarkArcRadius + 4 : mark.x() - kMarkArcRadius - 4 - textWidth;
+        QRectF rect(mark.x() - kMarkArcRadius - 1, mark.y() - kMarkArcRadius - 2, 2 * kMarkArcRadius + 2,
+                    kMarkArcRadius + kMarkRadius + 4);
+        rect = rect.united(QRectF(textLeft, mark.y() - metrics.height() / 2, textWidth, metrics.height()));
+        m_tags.push_back({end.tag, mark, direction, rect});
+        m_path.moveTo(end.anchor.point);
+        m_path.lineTo(leadEnd);
+    }
     updateShape();
+}
+
+bool WireItem::tagContains(const QPointF &scenePos) const
+{
+    return std::any_of(m_tags.cbegin(), m_tags.cend(), [&](const Tag &t) { return t.rect.contains(scenePos); });
 }
 
 void WireItem::setShield(bool shield)
@@ -852,8 +892,8 @@ void WireItem::updateShape()
     m_shape = stroker.createStroke(m_path);
     if (m_leadsOnly > 0)
         m_shape = m_shape.intersected(leadsClip());
-    if (!m_tagRect.isNull())
-        m_shape.addRect(m_tagRect);
+    for (const Tag &tag : m_tags)
+        m_shape.addRect(tag.rect);
 }
 
 void WireItem::setRunX(qreal x)
@@ -885,7 +925,10 @@ QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant &value)
 
 QRectF WireItem::boundingRect() const
 {
-    return m_path.boundingRect().united(m_tagRect).adjusted(-6, -6, 6, 6);
+    QRectF rect = m_path.boundingRect();
+    for (const Tag &tag : m_tags)
+        rect = rect.united(tag.rect);
+    return rect.adjusted(-6, -6, 6, 6);
 }
 
 QPainterPath WireItem::shape() const
@@ -942,24 +985,28 @@ void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         if (!isOffSheet())
             painter->drawEllipse(m_b.point, kEndHandleRadius, kEndHandleRadius);
     }
-    if (isOffSheet()) {
-        // A flag pointing away from the wire: the wire continues on another sheet.
-        const QRectF r = m_tagRect;
-        const bool right = r.left() >= m_a.point.x();
-        QPolygonF flag;
-        if (right)
-            flag << r.topLeft() << QPointF(r.right() - kTagPoint, r.top()) << QPointF(r.right(), r.center().y())
-                 << QPointF(r.right() - kTagPoint, r.bottom()) << r.bottomLeft();
-        else
-            flag << r.topRight() << QPointF(r.left() + kTagPoint, r.top()) << QPointF(r.left(), r.center().y())
-                 << QPointF(r.left() + kTagPoint, r.bottom()) << r.bottomRight();
-        painter->setPen(QPen(isSelected() ? pal.color(QPalette::Highlight) : pal.color(QPalette::Text), 1.2));
-        painter->setBrush(pal.color(QPalette::Base));
-        painter->drawPolygon(flag);
+    for (const Tag &tag : m_tags) {
+        // The off-sheet mark: the wire goes on on another sheet.
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(QPen(kMarkBlue, 1.5));
+        painter->setBrush(kMarkFill);
+        painter->drawEllipse(tag.mark, kMarkRadius, kMarkRadius);
+        painter->setBrush(Qt::NoBrush);
+        const QRectF arc(tag.mark.x() - kMarkArcRadius, tag.mark.y() - kMarkArcRadius, 2 * kMarkArcRadius,
+                         2 * kMarkArcRadius);
+        painter->drawArc(arc, 20 * 16, 140 * 16); // over the top, open below
         painter->setFont(tagFont());
-        painter->setPen(pal.color(QPalette::Text));
-        const QRectF text = right ? r.adjusted(6, 0, -kTagPoint, 0) : r.adjusted(kTagPoint, 0, -6, 0);
-        painter->drawText(text, Qt::AlignVCenter | Qt::AlignHCenter, m_tag);
+        const QFontMetricsF metrics(tagFont());
+        const qreal width = metrics.horizontalAdvance(tag.text);
+        const qreal left = tag.direction > 0 ? tag.mark.x() + kMarkArcRadius + 4
+                                             : tag.mark.x() - kMarkArcRadius - 4 - width;
+        const QRectF text(left, tag.mark.y() - metrics.height() / 2, width + 1, metrics.height());
+        // A backing so the label stays readable where other wires cross it.
+        QColor backing = pal.color(QPalette::Base);
+        backing.setAlphaF(0.85);
+        painter->fillRect(text.adjusted(-2, 0, 2, 0), backing);
+        painter->setPen(isSelected() ? pal.color(QPalette::Highlight) : pal.color(QPalette::Text));
+        painter->drawText(text, Qt::AlignVCenter | Qt::AlignLeft, tag.text);
     }
     painter->restore();
 }

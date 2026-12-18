@@ -266,6 +266,17 @@ struct LayoutAccessory {
     bool operator==(const LayoutAccessory &) const = default;
 };
 
+// A picture drawn faded under the whole layout (e.g. a top view of the vehicle body), to lay
+// the harness out against. Not part of the harness: no BOM line, no lengths.
+struct LayoutUnderlay {
+    QByteArray image;     // PNG or JPEG bytes (its own entry in the file, see io::underlayEntryName)
+    QPointF position;     // top left, layout canvas coordinates
+    double width = 0.0;   // drawn width in canvas units; height follows the picture's aspect
+    double opacity = 0.35;
+
+    bool operator==(const LayoutUnderlay &) const = default;
+};
+
 struct Note {
     QString id;
     NoteCanvas canvas = NoteCanvas::Layout;
@@ -473,6 +484,7 @@ struct Harness {
     std::vector<LayoutNode> layoutNodes;
     std::vector<LayoutSegment> layoutSegments;
     std::vector<LayoutAccessory> accessories; // layout.json "accessories"
+    std::optional<LayoutUnderlay> underlay;   // layout.json "underlay" + the picture entry
     std::vector<Note> notes; // both canvases; layout.json and schematic.json hold their own
     Schematic schematic;
     Library library; // embedded library entries (library.json)

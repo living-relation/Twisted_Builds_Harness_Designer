@@ -48,6 +48,10 @@ public:
     QString sheetOf(const QString &key) const;
     // True if the item is shown on the current sheet (items can be on several).
     bool isOnCurrentSheet(const QString &key) const;
+    // Wires drawn on other sheets, shown on an item shared onto this sheet as a short lead
+    // to an off-sheet mark (View > Show Other Sheets' Wires). On by default.
+    bool showOtherSheetWires() const { return m_otherSheetWires; }
+    void setShowOtherSheetWires(bool on);
     // True if this end of the wire is drawn on the current sheet (wire or off-sheet tag).
     bool isEndOnCurrentSheet(const Wire &wire, bool endB) const;
 
@@ -119,6 +123,7 @@ private:
     SelectionModel *m_selection;
     bool m_snap = true;
     bool m_building = false;
+    bool m_otherSheetWires = true;
     bool m_syncingSelection = false;
     QString m_search;
     QString m_sheet;

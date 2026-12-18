@@ -37,6 +37,22 @@ private:
     Settings m_new;
 };
 
+// Sets, moves or removes the picture under the layout (empty = none).
+class SetUnderlayCommand : public QUndoCommand
+{
+public:
+    SetUnderlayCommand(HarnessModel *model, std::optional<LayoutUnderlay> newUnderlay, const QString &text,
+                       QUndoCommand *parent = nullptr);
+
+    void redo() override;
+    void undo() override;
+
+private:
+    HarnessModel *m_model;
+    std::optional<LayoutUnderlay> m_old;
+    std::optional<LayoutUnderlay> m_new;
+};
+
 // Replaces the schematic sheet list. Use the sheet builders in EditOps, which keep items
 // on their sheets when the list changes.
 class SetSheetsCommand : public QUndoCommand

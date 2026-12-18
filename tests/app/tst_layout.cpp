@@ -16,8 +16,11 @@
 #include "ui/properties/LayoutPanels.h"
 #include "ui/MainWindow.h"
 #include "ui/ProblemsPanel.h"
+#include "ui/UnderlayDialog.h"
 #include "ui/theme/Theme.h"
 
+#include <QGraphicsPixmapItem>
+#include <QImage>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
@@ -1603,6 +1606,55 @@ private slots:
         QVERIFY(model.harness().settings == after);
         stack.undo();
         QVERIFY(model.harness().settings == before);
+    }
+
+    // The underlay picture sits under everything at its position, scaled to its width, and
+    // Set Underlay undoes. The dialog fits a new picture over the layout keeping its shape.
+    void underlayIsDrawnUnderTheLayout()
+    {
+        HarnessModel model;
+        SelectionModel selection(&model);
+        LayoutScene scene(&model, &selection);
+        model.reset(sample());
+        QVERIFY(!scene.underlayItem());
+
+        QTemporaryDir dir;
+        const QString picture = dir.filePath(u"car.png"_s);
+        QImage image(400, 100, QImage::Format_RGB32); // 4:1
+        image.fill(Qt::white);
+        QVERIFY(image.save(picture));
+
+        // Layout 1000 x 500 at (100, 50): fitted width 500 / (100 / 400) = 2000 (taller than
+        // the layout's 1000 width allows), so 2000 x 500, centred on (600, 300): left -400, top 50.
+        UnderlayDialog dialog(std::nullopt, QRectF(100, 50, 1000, 500));
+        QVERIFY(!dialog.underlay());
+        QVERIFY(dialog.loadPicture(picture));
+        const std::optional<LayoutUnderlay> chosen = dialog.underlay();
+        QVERIFY(chosen);
+        QCOMPARE(chosen->width, 2000.0);
+        QCOMPARE(chosen->position, QPointF(-400, 50));
+        QCOMPARE(chosen->opacity, 0.35);
+
+        QUndoStack stack;
+        stack.push(new SetUnderlayCommand(&model, chosen, u"Set layout underlay"_s));
+        QGraphicsPixmapItem *item = scene.underlayItem();
+        QVERIFY(item);
+        QCOMPARE(item->pos(), QPointF(-400, 50));
+        QCOMPARE(item->scale(), 5.0); // 2000 / 400 pixels
+        QCOMPARE(item->opacity(), 0.35);
+        QCOMPARE(item->sceneBoundingRect(), QRectF(-400, 50, 2000, 500));
+        for (QGraphicsItem *other : scene.items()) {
+            if (other != item)
+                QVERIFY(other->zValue() > item->zValue());
+        }
+        QCOMPARE(item->acceptedMouseButtons(), Qt::NoButton);
+        stack.undo();
+        QVERIFY(!scene.underlayItem());
+        QVERIFY(!model.harness().underlay);
+        stack.redo();
+        QVERIFY(scene.underlayItem());
+        model.reset(model.harness()); // rebuild keeps it
+        QVERIFY(scene.underlayItem());
     }
 
     void problemsPanelListsUnrouted()

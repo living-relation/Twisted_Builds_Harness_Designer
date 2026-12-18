@@ -296,6 +296,16 @@ void SchematicScene::applyPlacement(PlacedItem *item)
         m_autoPlaced.insert(item->placementKey());
     }
     item->setVisible(isOnCurrentSheet(item->placementKey()));
+    // Shared across sheets: name the others.
+    QStringList others;
+    const std::vector<QString> sheets = schematic.sheetsOf(item->placementKey());
+    if (sheets.size() > 1 && item->isVisible()) {
+        for (const QString &sheet : sheets) {
+            if (sheet != m_sheet)
+                others << sheetDisplayName(schematic, schematic.sheetIndex(sheet));
+        }
+    }
+    item->setSharedWith(others.isEmpty() ? QString() : tr("Shared with: %1").arg(others.join(QStringLiteral(", "))));
     m_building = wasBuilding;
 }
 
@@ -423,15 +433,37 @@ void SchematicScene::routeWire(const QString &wireId)
                        route ? std::optional(route->x()) : std::nullopt);
         return;
     }
-    const bool aHere = sheets.sheets.empty() && sheets.tagSheetA == m_sheet;
-    const bool bHere = sheets.sheets.empty() && sheets.tagSheetB == m_sheet && !aHere;
-    item->setVisible(aHere || bHere);
-    if (aHere || bHere) {
-        const WireEnd &far = aHere ? wire->endB : wire->endA;
-        const int farSheet = h.schematic.sheetIndex(aHere ? sheets.tagSheetB : sheets.tagSheetA);
-        item->setOffSheet(endAnchor(*wire, !aHere), QStringLiteral("%1 (%2)").arg(
-                                                         describeWireEnd(h, far), sheetDisplayName(h.schematic, farSheet)));
+    // Off this wire's sheet(s): each end whose item is shown here gets a short lead to an
+    // off-sheet mark. A wire split across sheets (no sheet shows both ends) is tagged on the
+    // sheet of each end; with "other sheets' wires" on, an item shared onto this sheet also
+    // shows the wires drawn on other sheets, so every wire on it can be seen.
+    const Schematic &schematic = h.schematic;
+    std::vector<WireItem::OffSheetEnd> ends;
+    for (const bool endB : {false, true}) {
+        const QString item = wireEndItemId(endB ? wire->endB : wire->endA);
+        const bool tagged = sheets.sheets.empty() && (endB ? sheets.tagSheetB : sheets.tagSheetA) == m_sheet;
+        if (!tagged && !(m_otherSheetWires && schematic.isOnSheet(item, m_sheet)))
+            continue;
+        const WireEnd &far = endB ? wire->endA : wire->endB;
+        const QString farSheet = !sheets.sheets.empty() ? sheets.sheets.front()
+                                                        : (endB ? sheets.tagSheetA : sheets.tagSheetB);
+        ends.push_back({endAnchor(*wire, endB),
+                        QStringLiteral("%1 (%2)").arg(describeWireEnd(h, far),
+                                                      sheetDisplayName(schematic, schematic.sheetIndex(farSheet)))});
     }
+    item->setVisible(!ends.empty());
+    if (!ends.empty())
+        item->setOffSheet(ends);
+}
+
+void SchematicScene::setShowOtherSheetWires(bool on)
+{
+    if (on == m_otherSheetWires)
+        return;
+    m_otherSheetWires = on;
+    for (const Wire &w : m_model->harness().wires)
+        routeWire(w.id);
+    updateCables();
 }
 
 void SchematicScene::updateWiresOf(const QString &key)

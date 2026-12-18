@@ -9,6 +9,7 @@
 #include <QJsonParseError>
 #include <QSet>
 
+#include <algorithm>
 #include <utility>
 
 namespace tbh::io {
@@ -1196,7 +1197,7 @@ QByteArray toJsonArrayBytes(const std::vector<T> &items, WriteFn write)
 
 bool isKnownEntry(const QString &name)
 {
-    return name == kManifestEntry || name == kHarnessEntry || name == kConnectorsEntry
+    return name == kUnderlayPngEntry || name == kUnderlayJpegEntry || name == kManifestEntry || name == kHarnessEntry || name == kConnectorsEntry
            || name == kWiresEntry || name == kCablesEntry || name == kSplicesEntry || name == kFreeEndsEntry || name == kLayoutEntry
            || name == kSchematicEntry || name == kLibraryEntry || name == kBomEntry;
 }
@@ -1241,12 +1242,20 @@ ZipEntries serializeHarness(const Harness &h)
     QJsonArray schematicNotes;
     for (const Note &n : h.notes)
         (n.canvas == NoteCanvas::Layout ? layoutNotes : schematicNotes).append(writeNote(n));
-    entries[QString(kLayoutEntry)] =
-        QJsonDocument(QJsonObject{{u"nodes"_s, nodes},
-                                  {u"segments"_s, segments},
-                                  {u"accessories"_s, accessories},
-                                  {u"notes"_s, layoutNotes}})
-            .toJson(QJsonDocument::Indented);
+    QJsonObject layout{{u"nodes"_s, nodes},
+                       {u"segments"_s, segments},
+                       {u"accessories"_s, accessories},
+                       {u"notes"_s, layoutNotes}};
+    if (h.underlay && !h.underlay->image.isEmpty()) {
+        const QString entry = underlayEntryName(h.underlay->image);
+        entries[entry] = h.underlay->image;
+        layout[u"underlay"_s] = QJsonObject{{u"image"_s, entry},
+                                            {u"x"_s, h.underlay->position.x()},
+                                            {u"y"_s, h.underlay->position.y()},
+                                            {u"width"_s, h.underlay->width},
+                                            {u"opacity"_s, h.underlay->opacity}};
+    }
+    entries[QString(kLayoutEntry)] = QJsonDocument(layout).toJson(QJsonDocument::Indented);
     entries[QString(kSchematicEntry)] =
         QJsonDocument(writeSchematic(h.schematic, schematicNotes)).toJson(QJsonDocument::Indented);
     entries[QString(kLibraryEntry)] = serializeLibrary(h.library);
@@ -1313,6 +1322,27 @@ std::optional<Harness> deserializeHarness(const ZipEntries &entries, QString *er
                                                        QStringLiteral("layout.accessories"), readAccessory);
             h.notes = readArray<Note>(layout.array("notes"), QStringLiteral("layout.notes"),
                                       [](ObjectReader r) { return readNote(std::move(r), NoteCanvas::Layout); });
+            const QJsonValue underlayValue = layoutDoc.object().value(u"underlay"_s);
+            if (underlayValue.isObject()) {
+                ObjectReader u(underlayValue.toObject(), QStringLiteral("layout.underlay"));
+                const QString image = u.string("image");
+                if (image != kUnderlayPngEntry && image != kUnderlayJpegEntry)
+                    fail(Tr::tr("layout.underlay: \"image\" must be \"%1\" or \"%2\".")
+                             .arg(kUnderlayPngEntry, kUnderlayJpegEntry));
+                const auto it = entries.find(image);
+                if (it == entries.end())
+                    fail(Tr::tr("layout.underlay: the picture \"%1\" is missing from the file.").arg(image));
+                LayoutUnderlay underlay;
+                underlay.image = it->second;
+                underlay.position = QPointF(u.number("x", 0.0), u.number("y", 0.0));
+                underlay.width = u.number("width", 0.0, true);
+                underlay.opacity = std::clamp(u.number("opacity", 0.35), 0.0, 1.0);
+                if (underlay.width <= 0)
+                    fail(Tr::tr("layout.underlay: \"width\" must be greater than 0."));
+                h.underlay = std::move(underlay);
+            } else if (!underlayValue.isUndefined() && !underlayValue.isNull()) {
+                fail(Tr::tr("layout.underlay must be an object."));
+            }
             // Unknown top-level keys in layout.json are not preserved in v1.
         }
 

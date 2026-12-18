@@ -45,6 +45,7 @@ protected:
     void changeEvent(QEvent *event) override;
 
 private:
+    void editUnderlay();
     void createMenus();
     void createDocks();
 

@@ -23,6 +23,7 @@ Saving is atomic: the file is written to a temporary file next to the target, th
 | `schematic.json`  | Schematic sheets and placements (positions, collapse, visible rows, sheet). |
 | `library.json`    | Parts library entries this harness uses (embedded on save). |
 | `bom.json`        | BOM rows added by hand (the rest of the BOM is generated).  |
+| `layout-underlay.png` / `.jpg` | The layout underlay picture, when `layout.json` has `underlay`. |
 
 Any other entry (for example from a newer version of the app) is kept byte-for-byte when
 the file is re-saved.
@@ -299,6 +300,14 @@ more wires end on it.
   sleeving totals) or `tie` (zip tie / strain relief; no cover). Each sits on `segmentId`,
   `offsetMm` from the segment's `nodeA` along its entered length. `partNumber`, `notes` free
   text. The segment must exist.
+- `underlay` (optional): a picture drawn faded under the whole layout, such as a top view of
+  the vehicle body: `{ "image": "layout-underlay.png", "x": -400, "y": 50, "width": 2000,
+  "opacity": 0.35 }`. `image` names the entry holding the picture bytes (`layout-underlay.png`
+  for PNG, `layout-underlay.jpg` for JPEG; the entry must exist). `x`/`y` is its top left and
+  `width` (> 0) its drawn width, in layout canvas units; the height follows the picture's
+  shape. `opacity` 0-1, default 0.35. Not part of the harness: no BOM line, no lengths. Added
+  without a `schemaVersion` change: older versions load the file and keep the picture entry,
+  but drop `underlay` from `layout.json` when they re-save it.
 
 ## `schematic.json`
 
@@ -337,7 +346,10 @@ Presentation only: where items sit on the schematic canvas.
   drawn on) plus `alsoOn` keys for further sheets (their `x`/`y` are unused). It stays one
   wire. It is drawn in full on each of those sheets that shows both its ends; without any,
   on the first sheet (in order) showing both; else as a lead to an off-sheet tag at each
-  end. Dropped on load when the wire or its `sheet` is gone.
+  end. Dropped on load when the wire or its `sheet` is gone. On any other sheet that shows
+  one of its end items (an item shared with `alsoOn`), the app draws a short lead from that
+  end to the off-sheet mark, so every wire on a shared part can be seen (View > Show Other
+  Sheets' Wires; a display choice, not stored in the file).
 - A dragged wire route (key = wire id) is kept per sheet the same way: `x` on its `sheet`,
   `alsoOn` for the others.
 - `sheets`, `sheet`, `alsoOn` and `#sheet` keys were added without a `schemaVersion` change: older files load as one

@@ -9,6 +9,9 @@
 #include "ui/Format.h"
 #include "ui/WireColors.h"
 
+#include <QGraphicsPixmapItem>
+#include <QImage>
+#include <QPixmap>
 #include <QTimer>
 
 #include <algorithm>
@@ -30,6 +33,7 @@ LayoutScene::LayoutScene(HarnessModel *model, SelectionModel *selection, QObject
     connect(model, &HarnessModel::infoChanged, this, &LayoutScene::scheduleRefresh); // units
     connect(model, &HarnessModel::settingsChanged, this, &LayoutScene::scheduleRefresh); // packing factor
     connect(model, &HarnessModel::libraryChanged, this, &LayoutScene::scheduleRefresh);
+    connect(model, &HarnessModel::underlayChanged, this, &LayoutScene::updateUnderlay);
     connect(this, &QGraphicsScene::selectionChanged, this, &LayoutScene::syncSelectionToModel);
     connect(selection, &SelectionModel::selectionChanged, this, &LayoutScene::syncSelectionFromModel);
     rebuild();
@@ -51,6 +55,8 @@ void LayoutScene::rebuild()
     m_segments.clear();
     m_notes.clear();
     m_accessories.clear();
+    m_underlay = nullptr; // deleted by clear()
+    updateUnderlay();
     const Harness &h = m_model->harness();
     for (const LayoutNode &n : h.layoutNodes)
         addNode(n);
@@ -61,6 +67,28 @@ void LayoutScene::rebuild()
     for (const LayoutAccessory &a : h.accessories)
         addAccessory(a);
     refreshCaptions();
+}
+
+void LayoutScene::updateUnderlay()
+{
+    const std::optional<LayoutUnderlay> &underlay = m_model->harness().underlay;
+    const QImage image = underlay ? QImage::fromData(underlay->image) : QImage();
+    if (image.isNull() || underlay->width <= 0) {
+        delete m_underlay;
+        m_underlay = nullptr;
+        return;
+    }
+    if (!m_underlay) {
+        m_underlay = new QGraphicsPixmapItem;
+        m_underlay->setZValue(-1000); // under everything
+        m_underlay->setAcceptedMouseButtons(Qt::NoButton);
+        m_underlay->setTransformationMode(Qt::SmoothTransformation);
+        addItem(m_underlay);
+    }
+    m_underlay->setPixmap(QPixmap::fromImage(image));
+    m_underlay->setScale(underlay->width / image.width());
+    m_underlay->setPos(underlay->position);
+    m_underlay->setOpacity(underlay->opacity);
 }
 
 void LayoutScene::addNode(const LayoutNode &node)

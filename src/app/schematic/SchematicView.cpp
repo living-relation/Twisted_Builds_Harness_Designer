@@ -423,7 +423,7 @@ void SchematicView::mouseDoubleClickEvent(QMouseEvent *event)
         return;
     }
     case WireItemType:
-        if (auto *wire = static_cast<WireItem *>(item); wire->tagRect().contains(scenePos)) {
+        if (auto *wire = static_cast<WireItem *>(item); wire->tagContains(scenePos)) {
             goToOtherSheet(wire->id());
             return;
         }
@@ -1340,8 +1340,18 @@ void SchematicView::goToOtherSheet(const QString &wireId)
     if (!wire)
         return;
     const WireSheets sheets = wireSheets(m_document->model()->harness(), *wire);
-    if (!sheets.sheets.empty())
-        return; // drawn in full: no tag
+    if (!sheets.sheets.empty()) {
+        // Shown here as leads off a shared item: go to the sheet the wire is drawn on.
+        if (sheets.drawnOn(m_scene->currentSheet()))
+            return;
+        m_scene->setCurrentSheet(sheets.sheets.front());
+        Selection selection;
+        selection.wires.insert(wireId);
+        m_selection->setSelection(selection);
+        if (WireItem *item = m_scene->wireItem(wireId))
+            centerOn(item);
+        return;
+    }
     const bool aHere = sheets.tagSheetA == m_scene->currentSheet();
     const QString farId = wireEndItemId(aHere ? wire->endB : wire->endA);
     m_scene->setCurrentSheet(aHere ? sheets.tagSheetB : sheets.tagSheetA);

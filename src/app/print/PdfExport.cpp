@@ -530,6 +530,7 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
     for (QGraphicsScene *scene : {static_cast<QGraphicsScene *>(&layout), static_cast<QGraphicsScene *>(&schematic)})
         scene->setPalette(lightThemePalette());
     layout.setShowBundleDiameters(options.showBundleDiameters);
+    schematic.setShowOtherSheetWires(options.showOtherSheetWires);
     layout.refreshCaptions();
 
     QPdfWriter writer(path);

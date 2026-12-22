@@ -103,15 +103,16 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Underlay... (`UnderlayDialog`, `SetUnderlayCommand`), `Harness::underlay`, drawn by
   `LayoutScene::updateUnderlay` as a faded pixmap under everything; stored as `layout.json`
   "underlay" + entry `layout-underlay.png|.jpg` (no schema bump).
-- Shields drawn with their cable (branch `claude/project-thread-kqa41q`, not merged; user review
-  2026-12-22): a shield wired at one end and trimmed back at the other is the cable's dashed
+- Shields drawn with their cable (fork PR 2; user review 2026-12-22): a shield wired at one end and trimmed back at the other is the cable's dashed
   outline along the jacket, leaves the jacket at its wired end like a wire, ends with the jacket
   ("shield floats"), and its bare end is not drawn (`SchematicScene::applyShieldEnds`,
   `CableItem::shieldExit/setShieldTip`); details in `docs/V0.1.1_PLAN.md` 5g.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
-  branch per milestone and merge/push to `main` only when the user says so.
+  branch and open a PR; Claude merges its own PRs once every check has passed, without asking the
+  user (user 2026-12-22: "You merge all when green. Never ask me to merge."), integration mode
+  (feature PRs into the integration branch the repo setup names, then that branch to `main`).
 
 ## Conventions in the code
 

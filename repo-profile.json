@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "branch_mode": "integration",
+  "integration_branch": "claude/integration",
+  "base_branch": "main",
+  "sweep_trigger": 2,
+  "branch_owners": [
+    "living-relation"
+  ]
+}

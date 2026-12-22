@@ -109,10 +109,24 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   `CableItem::shieldExit/setShieldTip`); details in `docs/V0.1.1_PLAN.md` 5g.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
-- User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
-  branch and open a PR; Claude merges its own PRs once every check has passed, without asking the
-  user (user 2026-12-22: "You merge all when green. Never ask me to merge."), integration mode
-  (feature PRs into the integration branch the repo setup names, then that branch to `main`).
+- User preferences: inches by default (mm/cm optional, set in Edit > Preferences); integration
+  mode (user 2026-12-22: "You merge all when green. Never ask me to merge. Cleanup as needed. Use
+  integration mode"), saved in `repo-profile.json`; see "Branches and merging" below.
+
+## Branches and merging
+
+- Every session commits straight to the one shared branch `claude/integration`, from its own clone
+  or worktree. No side branches and no second PR. This replaces "a branch per milestone".
+- `git pull --ff-only` before you start. If a push is rejected, fetch and merge, then push again;
+  never force-push. Push only finished work that builds and passes the tests.
+- One batched PR from `claude/integration` into `main` stays open while there is unmerged work (open
+  it if there is none). CI still runs only on pull requests and by hand.
+- The session that pushed last merges the PR itself, with a merge commit (never squash or rebase),
+  once Linux, Windows and macOS have all passed on the current head and the current `main`. Never
+  ask the user to merge. A macOS job that GitHub cancelled for lack of a runner has not passed:
+  re-run it.
+- Right after the merge, bring the branch up to date (`git fetch origin main && git merge
+  origin/main`, then push). `claude/integration` is never deleted; other merged branches are.
 
 ## Conventions in the code
 

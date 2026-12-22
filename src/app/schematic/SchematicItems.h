@@ -300,7 +300,9 @@ private:
 // then gather into one bundle that follows a wire-like route to the other end: twisted
 // strands for a twisted cable, a dashed outline for a shield, and the cable's label near
 // each end. The bundle runs level with one of its own conductors' pins, so a wire on a pin
-// between them is not hidden under it. Otherwise a small tag with the label on each end of each conductor. Clicking the
+// between them is not hidden under it. A shield wired at one end only is drawn as part of
+// the cable: its outline is the shield for the length of the jacket, it leaves the jacket
+// at its wired end like a wire, and it ends with the jacket at the other end. Otherwise a small tag with the label on each end of each conductor. Clicking the
 // bundle or a tag selects the cable.
 class CableItem : public QGraphicsItem
 {
@@ -334,6 +336,10 @@ public:
         qreal gatherB = 0;
         qreal radius = 0; // half the bundle's width
         std::vector<TwistStrand> strands; // one per lane, from lead end A to lead end B
+        // The way the leads leave their pins at each end (+1 right, -1 left): the jacket
+        // starts where the leads end and runs on that way.
+        int directionA = 1;
+        int directionB = -1;
     };
     // Lays the cable out over the conductors' wire items as drawn. Hidden and off-sheet
     // wires are left out; with none left the item has nothing to draw. The bundle keeps off
@@ -341,6 +347,21 @@ public:
     void follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others = {});
     const std::optional<Bundle> &bundle() const { return m_bundle; }
     const std::vector<QPointF> &tags() const { return m_tags; }
+    // Where a shield leaves the jacket at one end of the bundle to run to `towards` (its pin
+    // or splice) like a wire, on the jacket's edge facing it: back along the leads out of the
+    // jacket's end when `towards` is behind that end, else straight off the edge just past
+    // where the leads gather in (direction 0: the wire's vertical run ends there). Empty
+    // without a bundle. `apart` moves that point further along, so shields of cables side by
+    // side going to one place do not share one line.
+    std::optional<Anchor> shieldExit(bool atEndB, const QPointF &towards, qreal apart = 0) const;
+    // A shield wired at one end only: it ends with the jacket at the other end (end B when
+    // true), noted there. Empty = not drawn as part of the cable.
+    void setFloatingShieldEnd(std::optional<bool> atEndB);
+    const std::optional<bool> &floatingShieldEnd() const { return m_floatAtB; }
+    // Not drawn as a bundle: a shield wired at one end only runs beside a conductor to its
+    // far end and stops at `tip`, cut back (a short bar across it). Empty = none.
+    void setShieldTip(std::optional<QPointF> tip);
+    const std::optional<QPointF> &shieldTip() const { return m_shieldTip; }
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
@@ -350,10 +371,13 @@ private:
     QString text() const;
     QRectF tagRect(const QPointF &at) const;
     std::vector<QRectF> labelRects() const;
+    QRectF floatRect() const;
     void updateShape();
 
     Cable m_cable;
     std::optional<Bundle> m_bundle;
+    std::optional<bool> m_floatAtB;
+    std::optional<QPointF> m_shieldTip;
     std::vector<QPointF> m_tags; // scene points on conductors' leads
     QPainterPath m_shape;
     QRectF m_bounds;

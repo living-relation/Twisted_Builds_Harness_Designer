@@ -94,7 +94,7 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   as one loose twisted bundle along the whole route past straight leads, kept off other wires'
   lines (`CableItem`, `WireItem::setLeadsOnly`, plan 5g item f) and along layout bundles (`WireStripe::twist`),
   helix math in `ui/Twist.*`. Last feature for v0.1.1.
-- Shared parts show every wire (branch `claude/project-thread-kqa41q`, not merged): on a part shared
+- Shared parts show every wire (fork PR 1, merged to `main` 2026-12-18): on a part shared
   across schematic sheets, wires drawn on another sheet show as short leads ending in the off-sheet
   mark (grey dot, blue ring, blue arc above; it replaced the arrow flag), labeled with the far end and
   its sheet; View > Show Other Sheets' Wires turns them off (`SchematicScene::setShowOtherSheetWires`,
@@ -103,6 +103,11 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Underlay... (`UnderlayDialog`, `SetUnderlayCommand`), `Harness::underlay`, drawn by
   `LayoutScene::updateUnderlay` as a faded pixmap under everything; stored as `layout.json`
   "underlay" + entry `layout-underlay.png|.jpg` (no schema bump).
+- Shields drawn with their cable (branch `claude/project-thread-kqa41q`, not merged; user review
+  2026-12-22): a shield wired at one end and trimmed back at the other is the cable's dashed
+  outline along the jacket, leaves the jacket at its wired end like a wire, ends with the jacket
+  ("shield floats"), and its bare end is not drawn (`SchematicScene::applyShieldEnds`,
+  `CableItem::shieldExit/setShieldTip`); details in `docs/V0.1.1_PLAN.md` 5g.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

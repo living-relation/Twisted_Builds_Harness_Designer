@@ -830,6 +830,51 @@ private slots:
                  qPrintable(u"bundle run %1, LIN run %2"_s.arg(bundleRun).arg(lin->runX())));
     }
 
+    // A shield wired at one end and trimmed back (a bare end) at the other is part of its
+    // cable: it leaves the jacket at the wired end like a wire and ends with the jacket at
+    // the floating end; the bare end is not drawn (Dan's hands-on review, 2026-12-22).
+    void shieldWiredAtOneEnd()
+    {
+        Fixture f;
+        Harness h = ecuHarness(3, 1, 3); // ECU 1..3 to J1 1..3
+        FreeEnd trimmed;
+        trimmed.id = u"screen"_s;
+        trimmed.kind = FreeEndKind::Bare;
+        trimmed.label = u"screen (trimmed back, floats)"_s;
+        h.freeEnds = {trimmed};
+        h.schematic.placements[trimmed.id] = SchematicPlacement{QPointF(300, 200), false, 0, {}};
+        h.wires[2].endB = FreeEndRef{trimmed.id}; // ECU 3 to the bare end: the shield
+        Cable sh;
+        sh.id = u"sh"_s;
+        sh.wireIds = {h.wires[0].id, h.wires[1].id};
+        sh.shieldWireId = h.wires[2].id;
+        h.cables = {sh};
+        f.reset(h);
+        const CableItem *item = f.scene()->cableItem(u"sh"_s);
+        QVERIFY(item && item->bundle());
+        QVERIFY(!f.scene()->freeEndItem(trimmed.id)->isVisible());
+        const CableItem::Bundle &b = *item->bundle();
+        // ECU 3 is behind the jacket's ECU end (start of the path): the shield leaves that
+        // end 2 inside it, on the edge facing ECU 3 (below), heading back to the pins.
+        const WireItem *shield = f.scene()->wireItem(h.wires[2].id);
+        const QPointF start = b.path.pointAtPercent(0);
+        QCOMPARE(shield->anchorB().point.x(), start.x() + 2);
+        QVERIFY(shield->anchorB().point.y() > start.y() + b.radius);
+        QCOMPARE(shield->anchorB().direction, -1);
+        QCOMPARE(item->floatingShieldEnd(), std::optional<bool>(true)); // floats at J1's end
+        // Rewired to a second pin of J1 (both ends wired): drawn as a wire of its own again.
+        Wire wired = *f.model()->find<Wire>(h.wires[2].id);
+        wired.endB = PinRef{h.connectors[1].id, h.connectors[1].pins[2].id};
+        f.document.undoStack()->push(new UpdateEntityCommand<Wire>(f.model(), wired, u"Edit"_s));
+        QVERIFY(!item->floatingShieldEnd());
+        const ConnectorItem *j1 = f.scene()->connectorItem(h.connectors[1].id);
+        const QPointF ecu = f.scene()->connectorItem(h.connectors[0].id)->sceneBoundingRect().center();
+        QCOMPARE(f.scene()->wireItem(h.wires[2].id)->anchorB().point, j1->pinAnchor(2, ecu).point);
+        f.document.undoStack()->undo();
+        QVERIFY(!f.scene()->freeEndItem(trimmed.id)->isVisible());
+        QCOMPARE(item->floatingShieldEnd(), std::optional<bool>(true));
+    }
+
     // Strands of a twist: angle 2*pi*(turns + i/n), offset -cos, in front where sin > 0.
     void twistStrands()
     {

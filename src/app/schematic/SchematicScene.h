@@ -108,6 +108,7 @@ private:
     void updateCable(const QString &cableId);
     // Whether a cable draws the wire as part of its bundle.
     bool isBundled(const QString &wireId) const;
+    void applyShieldEnds(CableItem *item); // part of updateCable()
     // After a wire moves: every cable, since a bundle keeps off the other wires' lines.
     void updateCables();
     // Marks every cable's shield wire (drawn dotted).

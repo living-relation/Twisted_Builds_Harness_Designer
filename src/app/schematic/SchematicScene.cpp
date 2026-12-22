@@ -235,8 +235,10 @@ void SchematicScene::updateCable(const QString &cableId)
     for (const QString &id : item->cable().wireIds)
         conductors.push_back(m_wires.value(id));
     std::vector<const WireItem *> others;
+    const QString shieldId = item->cable().shieldWireId;
     for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it) {
-        if (!m_cablesByWire.contains(it.key(), cableId))
+        // Its own shield is laid out from the bundle, so the bundle does not dodge it.
+        if (!m_cablesByWire.contains(it.key(), cableId) && it.key() != shieldId)
             others.push_back(it.value());
     }
     item->follow(conductors, others);
@@ -244,6 +246,98 @@ void SchematicScene::updateCable(const QString &cableId)
     for (const QString &id : item->cable().wireIds) {
         if (WireItem *wire = m_wires.value(id))
             wire->setLeadsOnly(isBundled(id) ? CableItem::kLeadLength : 0);
+    }
+    applyShieldEnds(item);
+}
+
+void SchematicScene::applyShieldEnds(CableItem *item)
+{
+    // A shield wired at one end only, its other end a bare end (trimmed back) with nothing
+    // else on it: drawn as part of the cable. The jacket's outline is the shield, it leaves
+    // the jacket at its wired end like a wire, and the bare end is not drawn.
+    const Wire *shield = item->cable().shielded() ? m_model->find<Wire>(item->cable().shieldWireId) : nullptr;
+    WireItem *shieldItem = shield ? m_wires.value(shield->id) : nullptr;
+    std::optional<bool> floatsAtB; // the shield's own end that floats
+    if (shield && shieldItem) {
+        for (const bool endB : {false, true}) {
+            const auto *ref = std::get_if<FreeEndRef>(endB ? &shield->endB : &shield->endA);
+            const FreeEnd *end = ref ? m_model->find<FreeEnd>(ref->freeEndId) : nullptr;
+            const WireEnd &other = endB ? shield->endA : shield->endB;
+            if (end && end->kind == FreeEndKind::Bare && m_wiresByItem.count(end->id) == 1
+                && !std::holds_alternative<FreeEndRef>(other)) {
+                floatsAtB = endB;
+                break;
+            }
+        }
+    }
+    bool drawn = false;
+    std::optional<QPointF> tip;
+    if (floatsAtB && !item->bundle() && shieldItem->isVisible() && !shieldItem->isOffSheet()) {
+        // Conductors drawn as separate wires: the shield runs to the far end of the conductor
+        // end furthest from its wired end, just under that conductor's lead, and stops there.
+        const Anchor wired = endAnchor(*shield, !*floatsAtB);
+        std::optional<Anchor> far;
+        qreal farthest = -1;
+        for (const QString &id : item->cable().wireIds) {
+            const WireItem *w = m_wires.value(id);
+            if (!w || !w->isVisible() || w->isOffSheet())
+                continue;
+            for (const Anchor &end : {w->anchorA(), w->anchorB()}) {
+                const qreal d = QLineF(end.point, wired.point).length();
+                if (end.direction != 0 && d > farthest) {
+                    farthest = d;
+                    far = end;
+                }
+            }
+        }
+        if (far) {
+            const Anchor stop{far->point + QPointF(far->direction * (CableItem::kLeadLength - 8), 5), far->direction};
+            if (*floatsAtB)
+                shieldItem->setRoute(wired, stop);
+            else
+                shieldItem->setRoute(stop, wired);
+            tip = stop.point;
+            drawn = true;
+        }
+    }
+    item->setShieldTip(tip);
+    if (floatsAtB && item->bundle() && shieldItem->isVisible() && !shieldItem->isOffSheet()) {
+        const Anchor wired = endAnchor(*shield, !*floatsAtB);
+        const CableItem::Bundle &b = *item->bundle();
+        // It leaves at the jacket end nearer its wired end (where the bare end sits says
+        // nothing: it is not drawn).
+        const bool exitAtB = QLineF(wired.point, b.path.pointAtPercent(1)).length()
+                             < QLineF(wired.point, b.path.pointAtPercent(0)).length();
+        // Shields wired to the same pin or splice, in id order: each meets its cable a step
+        // further along.
+        const QString wiredItem = wireEndItemId(*floatsAtB ? shield->endA : shield->endB);
+        int rank = 0;
+        for (const Cable &c : m_model->harness().cables) {
+            const Wire *w = c.shielded() && c.id != item->id() ? m_model->find<Wire>(c.shieldWireId) : nullptr;
+            if (w && w->id < shield->id
+                && (wireEndItemId(w->endA) == wiredItem || wireEndItemId(w->endB) == wiredItem))
+                ++rank;
+        }
+        if (const std::optional<Anchor> exit = item->shieldExit(exitAtB, wired.point, 14 * rank)) {
+            // Straight off the jacket's edge: the wire's vertical run ends on it.
+            const std::optional<qreal> runX = exit->direction == 0 ? std::optional(exit->point.x()) : std::nullopt;
+            if (*floatsAtB)
+                shieldItem->setRoute(wired, *exit, runX);
+            else
+                shieldItem->setRoute(*exit, wired, runX);
+            item->setFloatingShieldEnd(!exitAtB);
+            drawn = true;
+        }
+    }
+    if (!drawn) {
+        item->setFloatingShieldEnd(std::nullopt);
+        if (floatsAtB)
+            routeWire(shield->id); // back to its bare end
+    }
+    if (floatsAtB) {
+        const QString endId = std::get<FreeEndRef>(*floatsAtB ? shield->endB : shield->endA).freeEndId;
+        if (FreeEndItem *end = m_freeEnds.value(endId))
+            end->setVisible(!drawn && isOnCurrentSheet(endId));
     }
 }
 

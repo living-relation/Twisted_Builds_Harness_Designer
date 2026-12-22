@@ -94,7 +94,7 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   as one loose twisted bundle along the whole route past straight leads, kept off other wires'
   lines (`CableItem`, `WireItem::setLeadsOnly`, plan 5g item f) and along layout bundles (`WireStripe::twist`),
   helix math in `ui/Twist.*`. Last feature for v0.1.1.
-- Shared parts show every wire (branch `claude/project-thread-kqa41q`, not merged): on a part shared
+- Shared parts show every wire (fork PR 1, merged to `main` 2026-12-18): on a part shared
   across schematic sheets, wires drawn on another sheet show as short leads ending in the off-sheet
   mark (grey dot, blue ring, blue arc above; it replaced the arrow flag), labeled with the far end and
   its sheet; View > Show Other Sheets' Wires turns them off (`SchematicScene::setShowOtherSheetWires`,
@@ -103,10 +103,30 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Underlay... (`UnderlayDialog`, `SetUnderlayCommand`), `Harness::underlay`, drawn by
   `LayoutScene::updateUnderlay` as a faded pixmap under everything; stored as `layout.json`
   "underlay" + entry `layout-underlay.png|.jpg` (no schema bump).
+- Shields drawn with their cable (fork PR 2; user review 2026-12-22): a shield wired at one end and trimmed back at the other is the cable's dashed
+  outline along the jacket, leaves the jacket at its wired end like a wire, ends with the jacket
+  ("shield floats"), and its bare end is not drawn (`SchematicScene::applyShieldEnds`,
+  `CableItem::shieldExit/setShieldTip`); details in `docs/V0.1.1_PLAN.md` 5g.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
-- User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
-  branch per milestone and merge/push to `main` only when the user says so.
+- User preferences: inches by default (mm/cm optional, set in Edit > Preferences); integration
+  mode (user 2026-12-22: "You merge all when green. Never ask me to merge. Cleanup as needed. Use
+  integration mode"), saved in `repo-profile.json`; see "Branches and merging" below.
+
+## Branches and merging
+
+- Every session commits straight to the one shared branch `claude/integration`, from its own clone
+  or worktree. No side branches and no second PR. This replaces "a branch per milestone".
+- `git pull --ff-only` before you start. If a push is rejected, fetch and merge, then push again;
+  never force-push. Push only finished work that builds and passes the tests.
+- One batched PR from `claude/integration` into `main` stays open while there is unmerged work (open
+  it if there is none). CI still runs only on pull requests and by hand.
+- The session that pushed last merges the PR itself, with a merge commit (never squash or rebase),
+  once Linux, Windows and macOS have all passed on the current head and the current `main`. Never
+  ask the user to merge. A macOS job that GitHub cancelled for lack of a runner has not passed:
+  re-run it.
+- Right after the merge, bring the branch up to date (`git fetch origin main && git merge
+  origin/main`, then push). `claude/integration` is never deleted; other merged branches are.
 
 ## Conventions in the code
 

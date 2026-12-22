@@ -1213,6 +1213,8 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
             }
         }
     }
+    bundle.directionA = a0.direction;
+    bundle.directionB = b0.direction;
     bundle.path = WireItem::roundedPath(
         {startA, gatheredA, QPointF(run, startA.y()), QPointF(run, startB.y()), gatheredB, startB},
         WireItem::kCornerRadius);
@@ -1278,6 +1280,66 @@ std::vector<QRectF> CableItem::labelRects() const
     return rects;
 }
 
+std::optional<Anchor> CableItem::shieldExit(bool atEndB, const QPointF &towards, qreal apart) const
+{
+    if (!m_bundle)
+        return std::nullopt;
+    const Bundle &b = *m_bundle;
+    const QPointF end = atEndB ? b.path.pointAtPercent(1) : b.path.pointAtPercent(0);
+    const int direction = atEndB ? b.directionB : b.directionA;
+    const qreal edge = b.radius + kShieldMargin;
+    const qreal y = end.y() + (towards.y() < end.y() ? -edge : edge);
+    const qreal gather = atEndB ? b.gatherB : b.gatherA;
+    const qreal beyond = (towards.x() - end.x()) * direction; // how far past the jacket's end
+    if (beyond <= gather + kLeadLength / 2)
+        // Just inside the jacket's end, on its edge; out the way the leads come in.
+        return Anchor{QPointF(end.x() + direction * 2, y), -direction};
+    // Off the edge where the bundle runs straight, so the wire meets it square.
+    return Anchor{QPointF(end.x() + direction * (gather + 10 + apart), y), 0};
+}
+
+void CableItem::setFloatingShieldEnd(std::optional<bool> atEndB)
+{
+    if (atEndB == m_floatAtB)
+        return;
+    prepareGeometryChange();
+    m_floatAtB = atEndB;
+    updateShape();
+    update();
+}
+
+namespace {
+
+QString floatText()
+{
+    return QCoreApplication::translate("tbh::app::CableItem", "shield floats");
+}
+
+} // namespace
+
+void CableItem::setShieldTip(std::optional<QPointF> tip)
+{
+    if (tip == m_shieldTip)
+        return;
+    prepareGeometryChange();
+    m_shieldTip = tip;
+    updateShape();
+    update();
+}
+
+QRectF CableItem::floatRect() const
+{
+    if (!m_bundle || !m_floatAtB || !m_cable.shielded())
+        return {};
+    const Bundle &b = *m_bundle;
+    const QPointF end = *m_floatAtB ? b.path.pointAtPercent(1) : b.path.pointAtPercent(0);
+    const int direction = *m_floatAtB ? b.directionB : b.directionA;
+    const qreal width = QFontMetricsF(cableFont()).horizontalAdvance(floatText()) + 4;
+    // Under the jacket's end, reading along the cable.
+    const qreal x = direction > 0 ? end.x() : end.x() - width;
+    return QRectF(x, end.y() + b.radius + kShieldMargin + 2, width, kLabelHeight);
+}
+
 QRectF CableItem::tagRect(const QPointF &at) const
 {
     const qreal width = QFontMetricsF(cableFont()).horizontalAdvance(text()) + 8;
@@ -1293,9 +1355,13 @@ void CableItem::updateShape()
         m_shape = stroker.createStroke(m_bundle->path);
         for (const QRectF &r : labelRects())
             m_shape.addRect(r);
+        if (const QRectF r = floatRect(); !r.isNull())
+            m_shape.addRect(r);
     }
     for (const QPointF &tag : m_tags)
         m_shape.addRect(tagRect(tag));
+    if (m_shieldTip)
+        m_shape.addRect(QRectF(*m_shieldTip - QPointF(3, 5), QSizeF(6, 10)));
     m_shape.setFillRule(Qt::WindingFill);
     m_bounds = m_shape.boundingRect().adjusted(-4, -4, 4, 4);
     if (m_bundle) {
@@ -1371,6 +1437,19 @@ void CableItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidg
         painter->setPen(ink);
         for (const QRectF &r : labelRects())
             painter->drawText(r, Qt::AlignHCenter | Qt::AlignBottom, text());
+        if (const QRectF r = floatRect(); !r.isNull()) {
+            QFont font = cableFont();
+            font.setBold(false);
+            font.setItalic(true);
+            painter->setFont(font);
+            painter->drawText(r, Qt::AlignHCenter | Qt::AlignTop, floatText());
+            painter->setFont(cableFont());
+        }
+    }
+    if (m_shieldTip) {
+        // Cut back: a short bar across the shield's end.
+        painter->setPen(QPen(ink, 1.6));
+        painter->drawLine(*m_shieldTip - QPointF(0, 4), *m_shieldTip + QPointF(0, 4));
     }
     for (const QPointF &tag : m_tags) {
         const QRectF r = tagRect(tag);

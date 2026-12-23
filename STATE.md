@@ -1,0 +1,21 @@
+# STATE (max 30 lines, overwrite only)
+Repo: Twisted_Builds_Harness_Designer
+Branch: main
+Last_Verified_SHA: e9e3301
+Updated: 2026-12-23 -- Claude, repo clean-up thread
+
+## Current Goal
+- Objective: keep the fork's main releasable while the owner tests v0.1.1 and the fork's extras (shared parts across sheets, layout underlay, shields drawn with their cable); new work comes from the owner's requests
+- Spec_Ref: docs/PROJECT_PLAN.md section 12; docs/V0.1.1_PLAN.md
+
+## Active Blocker
+- Status: NONE
+- Detail: none
+
+## Next Single Step
+- [NEXT] Take the next owner request (or a BACKLOG.md item he picks) on claude/integration; none is in progress
+
+## Pointers
+- Branch_States: generated (state_manager.py branches)
+- Backlog: BACKLOG.md
+- Latest_ADR: D-2026-12-23-state-setup; D-2026-12-23-no-upstream; D-2026-12-22-integration-mode

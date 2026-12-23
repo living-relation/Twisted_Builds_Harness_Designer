@@ -1,10 +1,31 @@
 {
   "version": 1,
+  "stores": [
+    "code",
+    "docs"
+  ],
   "branch_mode": "integration",
   "integration_branch": "claude/integration",
   "base_branch": "main",
   "sweep_trigger": 2,
   "branch_owners": [
     "living-relation"
-  ]
+  ],
+  "autopilot": {
+    "tracker": "github",
+    "spec_home": "github-issues",
+    "labels": [
+      "needs-info",
+      "ready-for-agent",
+      "in-progress",
+      "needs-human",
+      "wontfix"
+    ],
+    "glossary": "GLOSSARY.md",
+    "trust_rung": 3,
+    "test": "ctest --preset debug",
+    "typecheck": null,
+    "ui": null
+  },
+  "template_id": "c97d152fa367"
 }

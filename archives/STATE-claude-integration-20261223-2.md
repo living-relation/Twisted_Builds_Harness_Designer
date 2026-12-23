@@ -5,7 +5,7 @@ Last_Verified_SHA: ed97144
 Updated: 2026-12-23 -- Claude, repo clean-up thread
 
 ## Current Goal
-- Objective: batch 2026-12-23 b: template refresh to workstation-core 6b8691d359cb. No template copy was behind; only the template mark in repo-profile.json moves. No app change.
+- Objective: batch 2026-12-23 b: template refresh to workstation-core 9ea6abc3763f (it moved twice today): the close-out check script is replaced with the shipped version and the template mark in repo-profile.json moves. No app change.
 - Spec_Ref: DECISIONS.md D-2026-12-23-state-setup
 
 ## Active Blocker

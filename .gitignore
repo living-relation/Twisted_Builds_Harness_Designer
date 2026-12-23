@@ -6,3 +6,9 @@ CMakeLists.txt.user*
 /dales-screenshots-for-claude/
 /test_harness/
 /dist/
+
+# Branch checklist (workstation-core): local only
+TASK.md
+
+# Pinned gitleaks (scripts/fetch-gitleaks.sh)
+.tools/

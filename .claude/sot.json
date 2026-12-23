@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "name": "default-library",
+      "paths": ["resources/default-library/library.json"],
+      "checks": [
+        {"run": "python -c \"import json; json.load(open('resources/default-library/library.json', encoding='utf-8'))\"", "fast": true},
+        "ctest --preset debug"
+      ],
+      "report": "lines"
+    }
+  ]
+}

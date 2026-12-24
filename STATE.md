@@ -18,4 +18,4 @@ Updated: 2026-12-23 -- Claude, repo clean-up thread
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: D-2026-12-23-state-setup; D-2026-12-23-no-upstream; D-2026-12-22-integration-mode
+- Latest_ADR: D-2026-12-23-mac-check-intel; D-2026-12-23-state-setup; D-2026-12-23-no-upstream

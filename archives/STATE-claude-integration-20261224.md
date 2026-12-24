@@ -5,7 +5,7 @@ Last_Verified_SHA: 0dd70b3
 Updated: 2026-12-23 -- Claude, repo clean-up thread
 
 ## Current Goal
-- Objective: batch 2026-12-23 d: the project's status board link is saved in the repo profile, so a session on a PC finds the board (written by the workstation-core session hook). No app change.
+- Objective: batch 2026-12-23 d: the status board link is saved in the repo profile (written by the workstation-core session hook), and the pull-request Mac build moves to GitHub's Intel Mac machine (D-2026-12-23-mac-check-intel). No app change.
 - Spec_Ref: DECISIONS.md D-2026-12-23-state-setup
 
 ## Active Blocker
@@ -18,4 +18,4 @@ Updated: 2026-12-23 -- Claude, repo clean-up thread
 ## Pointers
 - Branch_States: none
 - Backlog: BACKLOG.md
-- Latest_ADR: D-2026-12-23-state-setup; D-2026-12-23-no-upstream; D-2026-12-22-integration-mode
+- Latest_ADR: D-2026-12-23-mac-check-intel; D-2026-12-23-state-setup; D-2026-12-23-no-upstream

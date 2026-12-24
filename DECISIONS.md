@@ -56,3 +56,21 @@ made") and `docs/V0.1.1_PLAN.md` ("Decisions (user answers, 2026-11-16)" and the
   project plan (two files for one role).
 - **Supersedes:** none.
 - **Reopen if:** the owner wants `CLAUDE.md` gone, or the template layout changes.
+
+## D-2026-12-23-mac-check-intel: the pull-request Mac build runs on GitHub's Intel Mac machine
+- **ID:** D-2026-12-23-mac-check-intel
+- **Status:** accepted, 2026-12-23 (agent's pick on the project coordinator's suggestion; easy to change back; the
+  owner was told in the thread report and can reverse it)
+- **Context:** on 2026-12-23 GitHub cancelled the macOS job of `ci.yml` 7 times out of 10 after 15 minutes with "The
+  job was not acquired by Runner of type hosted" and a notice about macOS arm64 capacity, while its status page
+  showed no incident. The `macos-15` label is not retired (retirement starts 2027-08, actions/runner-images issue
+  15456); the Apple-chip machines were just not free. Each cancel held a merge for an hour or more.
+- **Decision:** the macOS job of `ci.yml` runs on `macos-15-intel` (a free standard machine for public repos; same
+  macOS 15 image family and Xcode, Intel processor). The Mac build and tests still have to pass before a merge.
+  `release.yml` stays on `macos-15` and still builds the universal (Apple chip + Intel) dmg.
+- **Rejected:** retrying only (four more cancels after the first pass of the day); `macos-26` (same short Apple-chip
+  pool, and a newer Xcode that Qt 6.8.3 was not checked against); dropping the Mac check or a paid larger machine
+  (owner's call, not asked).
+- **Supersedes:** none.
+- **Reopen if:** GitHub's Apple-chip machines are reliable again (move back, so pull requests test on the chip most
+  Macs have), the Intel build fails where the Apple-chip one passed, or GitHub retires the Intel image (2027-08).

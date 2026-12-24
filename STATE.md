@@ -1,7 +1,7 @@
 # STATE (max 30 lines, overwrite only)
 Repo: Twisted_Builds_Harness_Designer
 Branch: main
-Last_Verified_SHA: 39b7661
+Last_Verified_SHA: 0dd70b3
 Updated: 2026-12-23 -- Claude, repo clean-up thread
 
 ## Current Goal
@@ -18,4 +18,4 @@ Updated: 2026-12-23 -- Claude, repo clean-up thread
 ## Pointers
 - Branch_States: generated (state_manager.py branches)
 - Backlog: BACKLOG.md
-- Latest_ADR: D-2026-12-23-state-setup; D-2026-12-23-no-upstream; D-2026-12-22-integration-mode
+- Latest_ADR: D-2026-12-23-mac-check-intel; D-2026-12-23-state-setup; D-2026-12-23-no-upstream

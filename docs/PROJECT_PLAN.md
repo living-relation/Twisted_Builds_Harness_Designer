@@ -4,8 +4,8 @@ Free, open-source (GPLv3), fully local wiring harness design software for Linux,
 Built with Qt 6 + C++ (Widgets). No cloud, no accounts, no telemetry.
 
 > **Handoff note for Claude CLI:** This file is the source of truth for scope and architecture.
-> Read it fully before writing code. Work one milestone at a time (see "Milestones"), on its own
-> branch, with tests. Ask before changing anything under "Decisions already made".
+> Read it fully before writing code. Work one milestone at a time (see "Milestones"), with tests, on
+> the shared branch (`AGENTS.md` "Branches and merging"). Ask before changing anything under "Decisions already made".
 
 ---
 
@@ -50,7 +50,7 @@ twisted-harness-designer/
   CMakeLists.txt
   LICENSE                      (GPLv3)
   README.md
-  CLAUDE.md                    (copy of section 12 of this file)
+  AGENTS.md                    (agent guide and project rules; CLAUDE.md only points to it)
   docs/
     PROJECT_PLAN.md            (this file)
     file-format.md
@@ -357,24 +357,9 @@ demo description.
 face-view drawings, twisted pair / shielded / multi-conductor cables, parts-library import from CSV,
 multiple harness variants/options in one file, KiCad netlist import for connector pinouts.
 
-## 13. CLAUDE.md rules (copy to repo root as `CLAUDE.md`)
+## 13. Rules for agents
 
-- Read `docs/PROJECT_PLAN.md` first. Do not expand scope beyond the current milestone.
-- Plan before coding on each milestone: list the files you will add/change and ask if anything
-  is ambiguous. Prefer small, reviewable PRs.
-- C++20, Qt 6, CMake. Follow Qt naming conventions. No raw `new`/`delete` outside Qt's parent-child
-  ownership; prefer value types and smart pointers in `tbh_core`.
-- `tbh_core` may link `Qt6::Core` only. Never include Widgets/Gui headers there.
-- No network code, no telemetry, no analytics, no auto-update checks - ever. Build-time downloads
-  (CMake FetchContent) are fine; runtime network access is not.
-- Every user-visible edit is a `QUndoCommand`. Every calculation has unit tests with
-  hand-computed expected values written in comments.
-- Never present seeded library data (wire ODs, sleeving sizes) as authoritative.
-- Every source file carries `// SPDX-License-Identifier: GPL-3.0-or-later`.
-- All user-visible strings use `tr()`.
-- Keep `docs/file-format.md` updated whenever the schema changes, and bump `schemaVersion` with a
-  migration whenever a change is not backward compatible.
-- Run the full test suite before declaring a milestone done. Report what was and was not verified.
+They live in `AGENTS.md` ("Project rules"), so they are written once.
 
 ## 14. Open questions (resolve during M1-M2, do not block on them)
 

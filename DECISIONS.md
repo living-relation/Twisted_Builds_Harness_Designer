@@ -74,3 +74,17 @@ made") and `docs/V0.1.1_PLAN.md` ("Decisions (user answers, 2026-11-16)" and the
 - **Supersedes:** none.
 - **Reopen if:** GitHub's Apple-chip machines are reliable again (move back, so pull requests test on the chip most
   Macs have), the Intel build fails where the Apple-chip one passed, or GitHub retires the Intel image (2027-08).
+
+## D-2026-12-27-feature-map: the feature map moves out of the agent guide
+- **ID:** D-2026-12-27-feature-map
+- **Status:** accepted, 2026-12-27 (agent's pick in the clean-up the owner asked for; easy to change back)
+- **Context:** `AGENTS.md` is loaded in full in every session and was over the 16,000-character limit. More than half
+  of it was the "What is built" list, which is only needed when a feature is changed. The project rules were also
+  written twice, word for word, in `AGENTS.md` and in section 13 of `docs/PROJECT_PLAN.md`.
+- **Decision:** the list is now `docs/FEATURE_MAP.md`, moved word for word (two outdated lines on the v0.1.1 release
+  corrected or dropped). `AGENTS.md` names it in the role table. The project rules live only in `AGENTS.md`; section
+  13 of the plan points there. No rule was changed or dropped.
+- **Tests:** `.github/pr-closeout-check.py` (its rule-once and rule-length marks, on every pull request).
+- **Rejected:** shortening the list (it would lose where the code lives).
+- **Supersedes:** "its 'Status' section is now 'What is built'" in D-2026-12-23-state-setup (same text, new home).
+- **Reopen if:** agents keep missing the map because it is not loaded by itself.
